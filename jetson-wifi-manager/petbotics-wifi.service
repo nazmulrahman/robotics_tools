@@ -1,0 +1,17 @@
+[Unit]
+Description=Petbotics Wi-Fi setup portal
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/petbotics-wifi
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=-/usr/bin/nmcli connection delete id pb-setup-ap
+ExecStart=/opt/petbotics-wifi/venv/bin/python /opt/petbotics-wifi/app.py
+ExecStopPost=-/usr/bin/nmcli connection delete id pb-setup-ap
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,1580 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petbotics: Pooper-Scooper</title>
+
+    <style>
+        :root {
+            --bg: #e8edf3;
+            --surface: #e8edf3;
+            --text: #263445;
+            --muted: #7d8b9b;
+            --accent: #3878d8;
+            --success: #23976b;
+            --danger: #d94b4b;
+            --shadow-light: #ffffff;
+            --shadow-dark: #c6ced8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 28px 16px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+                         Roboto, sans-serif;
+        }
+
+        button, input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 660px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 26px;
+            text-align: center;
+        }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 66px;
+            height: 66px;
+            margin: 0 auto 16px;
+            border-radius: 22px;
+            background: var(--surface);
+            box-shadow: 7px 7px 15px var(--shadow-dark),
+                        -7px -7px 15px var(--shadow-light);
+            font-size: 29px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(22px, 5vw, 29px);
+            font-weight: 750;
+            letter-spacing: -0.7px;
+        }
+
+        .subtitle {
+            margin: 9px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .panel {
+            padding: 22px;
+            border-radius: 25px;
+            background: var(--surface);
+            box-shadow: 9px 9px 20px var(--shadow-dark),
+                        -9px -9px 20px var(--shadow-light);
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 750;
+        }
+
+        .scan-button,
+        .icon-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 4px 4px 8px var(--shadow-dark),
+                        -4px -4px 8px var(--shadow-light);
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .scan-button {
+            min-height: 40px;
+            padding: 0 14px;
+            gap: 7px;
+            border-radius: 13px;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .scan-button:active,
+        .icon-button:active {
+            box-shadow: inset 4px 4px 8px var(--shadow-dark),
+                        inset -4px -4px 8px var(--shadow-light);
+        }
+
+        .scan-button .refresh-icon {
+            font-size: 17px;
+        }
+
+        .status-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            margin-bottom: 20px;
+            padding: 14px;
+            border-radius: 15px;
+            background: var(--surface);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark),
+                        inset -4px -4px 8px var(--shadow-light);
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            flex: 0 0 9px;
+            margin-top: 5px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+
+        .status-dot.online {
+            background: var(--success);
+            box-shadow: 0 0 0 4px rgba(35, 151, 107, 0.12);
+        }
+
+        .status-dot.connecting {
+            background: #d99a25;
+        }
+
+        .status-title {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .status-description {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .network-list {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .network-item {
+            min-width: 0;
+            padding: 15px;
+            border: 1px solid transparent;
+            border-radius: 18px;
+            background: var(--surface);
+            box-shadow: 5px 5px 11px var(--shadow-dark),
+                        -5px -5px 11px var(--shadow-light);
+            transition: border-color 0.2s ease;
+        }
+
+        .network-item.connected {
+            border-color: rgba(35, 151, 107, 0.4);
+        }
+
+        .network-item.selected {
+            border-color: rgba(56, 120, 216, 0.4);
+        }
+
+        .network-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .wifi-icon {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            border-radius: 14px;
+            background: var(--surface);
+            box-shadow: inset 3px 3px 6px var(--shadow-dark),
+                        inset -3px -3px 6px var(--shadow-light);
+            font-size: 20px;
+        }
+
+        .network-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .network-name-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .network-name {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+            font-weight: 750;
+        }
+
+        .connected-badge {
+            padding: 4px 7px;
+            border-radius: 7px;
+            background: rgba(35, 151, 107, 0.12);
+            color: var(--success);
+            font-size: 10px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .network-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px 9px;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .signal {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+            color: var(--muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .signal-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 17px;
+        }
+
+        .signal-bars span {
+            width: 3px;
+            border-radius: 2px;
+            background: var(--shadow-dark);
+        }
+
+        .signal-bars span:nth-child(1) { height: 5px; }
+        .signal-bars span:nth-child(2) { height: 8px; }
+        .signal-bars span:nth-child(3) { height: 12px; }
+        .signal-bars span:nth-child(4) { height: 16px; }
+
+        .signal-bars.level-1 span:nth-child(-n+1),
+        .signal-bars.level-2 span:nth-child(-n+2),
+        .signal-bars.level-3 span:nth-child(-n+3),
+        .signal-bars.level-4 span:nth-child(-n+4) {
+            background: var(--success);
+        }
+
+        .password-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(125, 139, 155, 0.2);
+        }
+
+        .password-label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .password-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .password-input-wrap {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+            padding-right: 5px;
+            border-radius: 12px;
+            background: var(--surface);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark),
+                        inset -4px -4px 8px var(--shadow-light);
+        }
+
+        .password-input {
+            width: 100%;
+            min-width: 0;
+            height: 44px;
+            padding: 0 12px;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .password-input::placeholder {
+            color: #9aa5b2;
+        }
+
+        .icon-button {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        .connect-button {
+            min-height: 44px;
+            padding: 0 15px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--accent);
+            color: white;
+            box-shadow: 4px 4px 8px var(--shadow-dark),
+                        -3px -3px 7px var(--shadow-light);
+            font-size: 12px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .connect-button:active {
+            box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .connect-button.secondary {
+            background: #e1e7ee;
+            color: var(--text);
+        }
+
+        .network-message {
+            min-height: 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .network-message.error {
+            color: var(--danger);
+        }
+
+        .network-message.success {
+            color: var(--success);
+        }
+
+        .empty-state {
+            padding: 32px 14px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .empty-state .empty-icon {
+            margin-bottom: 10px;
+            font-size: 29px;
+        }
+
+        .connection-info {
+            margin: 0 0 22px;
+            padding: 18px;
+            border-radius: 18px;
+            background: var(--surface);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark),
+                        inset -4px -4px 8px var(--shadow-light);
+        }
+
+        .connection-info h3 {
+            margin: 0 0 15px;
+            font-size: 14px;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(125, 139, 155, 0.18);
+        }
+
+        .info-row:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .info-label {
+            flex: 0 0 auto;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .info-value {
+            min-width: 0;
+            text-align: right;
+            font-size: 12px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+        .ssh-command {
+            display: block;
+            margin-top: 6px;
+            padding: 9px;
+            border-radius: 9px;
+            background: var(--surface);
+            box-shadow: inset 2px 2px 5px var(--shadow-dark),
+                        inset -2px -2px 5px var(--shadow-light);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            font-weight: 500;
+            text-align: left;
+            overflow-wrap: anywhere;
+            user-select: all;
+        }
+
+        .footer {
+            padding: 23px 10px 0;
+            color: var(--muted);
+            font-size: 11px;
+            text-align: center;
+            line-height: 1.7;
+        }
+
+        .spin {
+            display: inline-block;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-banner[hidden] {
+            display: none;
+        }
+
+        .section-gap {
+            margin-top: 22px;
+        }
+
+        .saved-badge {
+            padding: 4px 7px;
+            border-radius: 7px;
+            background: rgba(125, 139, 155, 0.16);
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .check-row input {
+            width: 18px;
+            height: 18px;
+            flex: 0 0 18px;
+            accent-color: var(--accent);
+        }
+
+        .add-form .section-heading {
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .panel {
+                padding: 16px;
+                border-radius: 21px;
+            }
+
+            .network-item {
+                padding: 12px;
+            }
+
+            .network-content {
+                gap: 9px;
+            }
+
+            .wifi-icon {
+                width: 38px;
+                height: 38px;
+                flex-basis: 38px;
+            }
+
+            .signal {
+                gap: 4px;
+            }
+
+            .password-row {
+                flex-wrap: wrap;
+            }
+
+            .password-input-wrap {
+                flex-basis: 100%;
+            }
+
+            .password-row .connect-button {
+                width: auto;
+                flex: 1 1 0;
+                min-width: 0;
+                padding: 0 10px;
+            }
+
+            .password-row .password-input-wrap {
+                flex-basis: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header class="header">
+            <div class="brand-icon" aria-hidden="true">🐾</div>
+            <h1>Petbotics: Pooper-Scooper</h1>
+            <p class="subtitle">Connect your robot to a Wi-Fi network</p>
+        </header>
+
+        <section class="panel">
+            <section class="connection-info">
+                <h3>Robot connection details</h3>
+
+                <div class="info-row">
+                    <span class="info-label">Robot</span>
+                    <span class="info-value" id="hostname">—</span>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">Wi-Fi network</span>
+                    <span class="info-value" id="connectedSSID">Not connected</span>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">Local IP</span>
+                    <span class="info-value" id="wifiIP">—</span>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">Tailscale IP</span>
+                    <span class="info-value" id="tailscaleIP">—</span>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">SSH command</span>
+                    <div class="info-value" style="max-width: 72%;">
+                        <code class="ssh-command" id="sshCommand">Waiting for status…</code>
+                    </div>
+                </div>
+            </section>
+
+            <div class="section-heading">
+                <h2>Available networks</h2>
+                <button class="scan-button" id="scanButton" type="button">
+                    <span class="refresh-icon" id="scanIcon">↻</span>
+                    <span>Scan</span>
+                </button>
+            </div>
+
+            <div class="status-banner" id="handover" role="status" aria-live="polite" hidden>
+                <span class="status-dot connecting"></span>
+                <div>
+                    <div class="status-title" id="handoverTitle"></div>
+                    <div class="status-description" id="handoverText"></div>
+                </div>
+            </div>
+
+            <div class="status-banner" role="status" aria-live="polite">
+                <span class="status-dot" id="statusDot"></span>
+                <div>
+                    <div class="status-title" id="statusTitle">Checking connection…</div>
+                    <div class="status-description" id="statusDescription">
+                        Getting the robot's network status.
+                    </div>
+                </div>
+            </div>
+
+            <div class="network-message" id="scanNote" style="margin: -8px 0 14px;"></div>
+
+            <div class="network-list" id="networkList">
+                <div class="empty-state">
+                    <div class="empty-icon">⌁</div>
+                    Scanning for nearby Wi-Fi networks…
+                </div>
+            </div>
+
+
+        </section>
+
+        <section class="panel section-gap">
+            <div class="section-heading">
+                <h2>Saved networks</h2>
+            </div>
+
+            <div class="network-list" id="savedList">
+                <div class="empty-state">Loading saved networks…</div>
+            </div>
+
+            <form class="password-form add-form" id="addForm" autocomplete="off">
+                <div class="section-heading">
+                    <h2>Add a network</h2>
+                </div>
+                <div class="network-message">
+                    Save a phone hotspot before you turn it on, or add a hidden network.
+                    The robot joins saved networks automatically when they are in range.
+                </div>
+
+                <label class="password-label" for="addSSID">Network name</label>
+                <div class="password-input-wrap">
+                    <input class="password-input" id="addSSID" type="text"
+                           autocapitalize="none" autocorrect="off" spellcheck="false"
+                           placeholder="Network name (SSID)">
+                </div>
+
+                <label class="password-label" for="addPassword">Password</label>
+                <div class="password-input-wrap">
+                    <input class="password-input" id="addPassword" type="password"
+                           autocomplete="new-password"
+                           placeholder="Leave empty for an open network">
+                    <button class="icon-button" id="addToggle" type="button"
+                            aria-label="Show password" title="Show password">👁</button>
+                </div>
+
+                <label class="check-row">
+                    <input type="checkbox" id="addHidden"> Hidden network
+                </label>
+                <label class="check-row">
+                    <input type="checkbox" id="addPrefer">
+                    Prefer this network when several are in range
+                </label>
+
+                <div class="form-actions">
+                    <button class="connect-button secondary" id="addSave" type="submit">Save for later</button>
+                    <button class="connect-button" id="addConnect" type="button">Save and connect now</button>
+                </div>
+                <div class="network-message" id="addMessage" aria-live="polite"></div>
+            </form>
+        </section>
+
+        <footer class="footer">
+            Petbotics · Robot Wi-Fi Setup<br>
+            Connect your robot to a network to enable remote access.
+        </footer>
+    </main>
+
+    <script>
+        const API = {
+            networks: "/api/networks",
+            status: "/api/status",
+            connect: "/api/connect",
+            saved: "/api/saved"
+        };
+
+        let networks = [];
+        let selectedSSID = null;
+        let connectingSSID = null;
+        let connectionAttempt = 0;
+        let previousConnectionState = null;
+        let lastSuccessfulSSID = null;
+        let isScanning = false;
+        let lastStatus = null;
+        let savedNetworks = [];
+
+        const networkList = document.getElementById("networkList");
+        const scanButton = document.getElementById("scanButton");
+        const scanIcon = document.getElementById("scanIcon");
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[char]);
+        }
+
+        function getSSID(network) {
+            return String(network.ssid ?? network.SSID ?? "");
+        }
+
+        function isConnected(network) {
+            return network.connected === true ||
+                   network.connected === 1 ||
+                   network.connected === "true";
+        }
+
+        function getSignal(network) {
+            const value = Number(network.signal ?? network.strength ?? 0);
+            return Math.max(0, Math.min(100, value));
+        }
+
+        function signalLevel(signal) {
+            if (signal >= 75) return 4;
+            if (signal >= 50) return 3;
+            if (signal >= 25) return 2;
+            return 1;
+        }
+
+        function isSecured(network) {
+            const security = String(
+                network.security ?? network.SECURITY ?? ""
+            ).trim();
+
+            return security !== "" &&
+                   security.toLowerCase() !== "--" &&
+                   security.toLowerCase() !== "open" &&
+                   security.toLowerCase() !== "none";
+        }
+
+        function getSecurityLabel(network) {
+            return isSecured(network) ? "Secured" : "Open network";
+        }
+
+        function getFrequencyLabel(network) {
+            const frequency = Number(network.frequency ?? 0);
+
+            if (!frequency) return "";
+
+            if (frequency >= 5000) return "5 GHz";
+            if (frequency >= 2400) return "2.4 GHz";
+
+            return `${frequency} MHz`;
+        }
+
+        function renderNetworks() {
+            /*
+             * Only connected networks move to the top.
+             * Unconnected networks retain their scan order.
+             * selectedSSID is deliberately not used for sorting.
+             */
+            const displayedNetworks = [...networks].sort((a, b) => {
+                if (isConnected(a) && !isConnected(b)) return -1;
+                if (!isConnected(a) && isConnected(b)) return 1;
+                return 0;
+            });
+
+            if (displayedNetworks.length === 0) {
+                networkList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">⌁</div>
+                        No Wi-Fi networks found.<br>
+                        Try scanning again.
+                    </div>
+                `;
+                return;
+            }
+
+            networkList.innerHTML = displayedNetworks.map((network, index) => {
+                const ssid = getSSID(network);
+                const connected = isConnected(network);
+                const selected = selectedSSID === ssid;
+                const secured = isSecured(network);
+                const signal = getSignal(network);
+                const frequency = getFrequencyLabel(network);
+                const busy = connectingSSID === ssid;
+                const messageId = `message-${index}`;
+                const passwordId = `password-${index}`;
+                const toggleId = `toggle-${index}`;
+
+                const cardClasses = [
+                    "network-item",
+                    connected ? "connected" : "",
+                    selected ? "selected" : ""
+                ].filter(Boolean).join(" ");
+
+                const metadata = [
+                    getSecurityLabel(network),
+                    frequency
+                ].filter(Boolean);
+
+                return `
+                    <article class="${cardClasses}"
+                             data-ssid="${escapeHTML(ssid)}">
+
+                        <div class="network-content">
+                            <div class="wifi-icon" aria-hidden="true">
+                                ${connected ? "✓" : "⌁"}
+                            </div>
+
+                            <div class="network-details">
+                                <div class="network-name-row">
+                                    <span class="network-name">
+                                        ${escapeHTML(ssid || "(Hidden network)")}
+                                    </span>
+                                    ${connected
+                                        ? '<span class="connected-badge">CONNECTED</span>'
+                                        : network.saved
+                                            ? '<span class="saved-badge">SAVED</span>'
+                                            : ""}
+                                </div>
+
+                                <div class="network-meta">
+                                    ${metadata.map(item =>
+                                        `<span>${escapeHTML(item)}</span>`
+                                    ).join("")}
+                                </div>
+                            </div>
+
+                            <div class="signal" aria-label="${signal}% signal">
+                                <div class="signal-bars level-${signalLevel(signal)}"
+                                     aria-hidden="true">
+                                    <span></span><span></span><span></span><span></span>
+                                </div>
+                                <span>${signal}%</span>
+                            </div>
+                        </div>
+
+                        ${selected && !connected ? `
+                            <form class="password-form" data-index="${index}">
+                                ${secured ? `
+                                    <label class="password-label"
+                                           for="${passwordId}">
+                                        Wi-Fi password
+                                    </label>
+
+                                    <div class="password-row">
+                                        <div class="password-input-wrap">
+                                            <input
+                                                class="password-input"
+                                                id="${passwordId}"
+                                                name="password"
+                                                type="password"
+                                                placeholder="Enter Wi-Fi password"
+                                                autocomplete="current-password"
+                                                ${busy ? "disabled" : ""}
+                                            >
+
+                                            <button
+                                                class="icon-button"
+                                                id="${toggleId}"
+                                                type="button"
+                                                aria-label="Show password"
+                                                title="Show password"
+                                                ${busy ? "disabled" : ""}
+                                            >👁</button>
+                                        </div>
+
+                                        <button
+                                            class="connect-button"
+                                            type="submit"
+                                            ${busy ? "disabled" : ""}
+                                        >${busy ? "Connecting…" : "Connect"}</button>
+                                        <button
+                                            class="connect-button secondary cancel-button"
+                                            type="button"
+                                            ${busy ? "disabled" : ""}
+                                        >Cancel</button>
+                                    </div>
+                                ` : `
+                                    <div class="password-row">
+                                        <button
+                                            class="connect-button"
+                                            type="submit"
+                                            ${busy ? "disabled" : ""}
+                                        >${busy ? "Connecting…" : "Connect to network"}</button>
+                                        <button
+                                            class="connect-button secondary cancel-button"
+                                            type="button"
+                                            ${busy ? "disabled" : ""}
+                                        >Cancel</button>
+                                    </div>
+                                `}
+
+
+                                <div class="network-message"
+                                     id="${messageId}"
+                                     aria-live="polite"></div>
+                            </form>
+                        ` : ""}
+
+                        ${selected && connected ? `
+                            <div class="network-message success" style="margin-top: 12px;">
+                                This robot is connected to this network.
+                            </div>
+                        ` : ""}
+                    </article>
+                `;
+            }).join("");
+
+            displayedNetworks.forEach((network, index) => {
+                const ssid = getSSID(network);
+                const card = networkList.children[index];
+
+                if (!card) return;
+
+                // Clicking the network card selects it, but doesn't reorder it.
+                card.addEventListener("click", event => {
+                    if (event.target.closest("button, input, form, label")) {
+                        return;
+                    }
+
+                    if (isConnected(network)) {
+                        selectedSSID = ssid;
+                        renderNetworks();
+                        return;
+                    }
+
+                    selectedSSID = selectedSSID === ssid ? null : ssid;
+                    renderNetworks();
+
+                    if (selectedSSID) {
+                        const input = networkList.querySelector(".password-input");
+                        if (input) input.focus();
+                    }
+                });
+
+                const form = card.querySelector(".password-form");
+
+                if (form) {
+                    form.addEventListener("submit", async event => {
+                        event.preventDefault();
+
+                        const passwordInput = form.querySelector(
+                            'input[name="password"]'
+                        );
+
+                        const password = passwordInput
+                            ? passwordInput.value
+                            : "";
+
+                        await connectToNetwork(ssid, password, form);
+                    });
+                }
+
+                const cancelButton = card.querySelector(".cancel-button");
+
+                if (cancelButton) {
+                    cancelButton.addEventListener("click", () => {
+                        if (connectingSSID === ssid) return;
+                        selectedSSID = null;
+                        renderNetworks();
+                    });
+                }
+
+                const toggleButton = card.querySelector(".icon-button");
+
+                if (toggleButton) {
+                    toggleButton.addEventListener("click", () => {
+                        const input = card.querySelector(".password-input");
+                        if (!input) return;
+
+                        const showing = input.type === "text";
+                        input.type = showing ? "password" : "text";
+                        toggleButton.textContent = showing ? "👁" : "🙈";
+                        toggleButton.title = showing
+                            ? "Show password"
+                            : "Hide password";
+                        toggleButton.setAttribute(
+                            "aria-label",
+                            showing ? "Show password" : "Hide password"
+                        );
+                        input.focus();
+                    });
+                }
+            });
+        }
+
+        async function scanNetworks() {
+            if (isScanning) return;
+
+            isScanning = true;
+            scanButton.disabled = true;
+            scanIcon.classList.add("spin");
+            scanIcon.textContent = "↻";
+
+            try {
+                const response = await fetch(API.networks, {
+                    cache: "no-store"
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Network scan failed (${response.status})`);
+                }
+
+                const data = await response.json();
+
+                // Do not move a selected network to the top.
+                networks = Array.isArray(data)
+                    ? data
+                    : (data.networks || []);
+
+                updateScanNote(data);
+
+                renderNetworks();
+            } catch (error) {
+                console.error("Scan error:", error);
+
+                if (networks.length === 0) {
+                    networkList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">⚠</div>
+                            Unable to scan Wi-Fi networks.<br>
+                            Check that the Wi-Fi manager is running.
+                        </div>
+                    `;
+                }
+            } finally {
+                isScanning = false;
+                scanButton.disabled = false;
+                scanIcon.classList.remove("spin");
+                scanIcon.textContent = "↻";
+            }
+        }
+
+        async function connectToNetwork(ssid, password, form) {
+            const message = form.querySelector(".network-message");
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            connectingSSID = ssid;
+            selectedSSID = ssid;
+            connectionAttempt += 1;
+
+            const thisAttempt = connectionAttempt;
+
+            if (message) {
+                message.className = "network-message";
+                message.textContent = "Connecting to Wi-Fi…";
+            }
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "Connecting…";
+            }
+
+            try {
+                const response = await fetch(API.connect, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ ssid, password })
+                });
+
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok || result.success === false || result.error) {
+                    throw new Error(
+                        result.error || result.message || "Unable to start connection."
+                    );
+                }
+
+                if (message) {
+                    message.textContent = result.message ||
+                        "Connection requested. Waiting for the robot to connect…";
+                }
+
+                if (result.mode === "ap") {
+                    // The setup network is about to go down, so this page
+                    // can't follow the connection. Explain what happens next.
+                    connectingSSID = null;
+                    showHandover(ssid);
+                    renderNetworks();
+                    return;
+                }
+
+                /*
+                 * Poll status while the backend attempts the connection.
+                 * Do not mark the network as connected until status confirms it.
+                 */
+                await waitForConnection(ssid, thisAttempt);
+            } catch (error) {
+                if (thisAttempt !== connectionAttempt) return;
+
+                connectingSSID = null;
+
+                if (message) {
+                    message.className = "network-message error";
+                    message.textContent = error.message || "Connection failed.";
+                }
+
+                renderNetworks();
+            }
+        }
+
+        async function waitForConnection(ssid, attempt) {
+            const maxChecks = 24;
+
+            for (let i = 0; i < maxChecks; i++) {
+                if (attempt !== connectionAttempt) return;
+
+                await new Promise(resolve => setTimeout(resolve, 2500));
+
+                try {
+                    const response = await fetch(API.status, {
+                        cache: "no-store"
+                    });
+
+                    if (!response.ok) continue;
+
+                    const status = await response.json();
+                    updateStatus(status);
+
+                    const activeSSID = String(
+                        status.wifi_connection ??
+                        status.ssid ??
+                        status.connected_ssid ??
+                        ""
+                    );
+
+                    const state = String(
+                        status.connection_state ?? ""
+                    ).toLowerCase();
+
+                    const connected = activeSSID === ssid &&
+                        (
+                            Boolean(status.wifi_ip) ||
+                            state === "connected" ||
+                            state === "online"
+                        );
+
+                    if (connected) {
+                        connectingSSID = null;
+                        selectedSSID = ssid;
+                        lastSuccessfulSSID = ssid;
+
+                        await scanNetworks();
+                        await refreshStatus();
+
+                        return;
+                    }
+
+                    if (state === "failed" || state === "error") {
+                        throw new Error(
+                            status.error || status.message ||
+                            "The robot could not connect to this network."
+                        );
+                    }
+                } catch (error) {
+                    if (
+                        error.message &&
+                        !error.message.toLowerCase().includes("fetch")
+                    ) {
+                        const form = [...document.querySelectorAll(".password-form")]
+                            .find(item => item.closest(".network-item")
+                                ?.dataset.ssid === ssid);
+
+                        if (form) {
+                            const message = form.querySelector(".network-message");
+                            if (message) {
+                                message.className = "network-message error";
+                                message.textContent = error.message;
+                            }
+                        }
+
+                        connectingSSID = null;
+                        renderNetworks();
+                        return;
+                    }
+                }
+            }
+
+            if (attempt !== connectionAttempt) return;
+
+            connectingSSID = null;
+            renderNetworks();
+
+            const form = [...document.querySelectorAll(".password-form")]
+                .find(item => item.closest(".network-item")?.dataset.ssid === ssid);
+
+            if (form) {
+                const message = form.querySelector(".network-message");
+                if (message) {
+                    message.className = "network-message error";
+                    message.textContent =
+                        "No confirmed connection yet. Check the password and robot status before trying again.";
+                }
+            }
+
+            await refreshStatus();
+        }
+
+        function updateStatus(status) {
+            lastStatus = status;
+
+            if (status.mode === "ap" && status.connection_state !== "connecting") {
+                hideHandover();
+            }
+
+            const hostname = status.hostname || "Petbotics robot";
+            const wifiSSID = status.wifi_connection ||
+                             status.ssid ||
+                             status.connected_ssid ||
+                             "";
+            const wifiIP = status.wifi_ip || "";
+            const tailscaleIP = status.tailscale_ip || "";
+            const connectionState = String(
+                status.connection_state || ""
+            ).toLowerCase();
+
+            document.getElementById("hostname").textContent = hostname;
+            document.getElementById("connectedSSID").textContent =
+                wifiSSID || "Not connected";
+            document.getElementById("wifiIP").textContent =
+                wifiIP || (status.mode === "ap" ? "Setup mode" : "Unavailable");
+            document.getElementById("tailscaleIP").textContent =
+                tailscaleIP || "Unavailable";
+            document.getElementById("sshCommand").textContent =
+                status.ssh_command ||
+                (tailscaleIP
+                    ? `ssh ${hostname}@${tailscaleIP}`
+                    : wifiIP
+                        ? `ssh ${hostname}@${wifiIP}`
+                        : "Waiting for an IP address…");
+
+            const dot = document.getElementById("statusDot");
+            const title = document.getElementById("statusTitle");
+            const description = document.getElementById("statusDescription");
+
+            const online = Boolean(wifiIP) ||
+                           connectionState === "connected" ||
+                           connectionState === "online";
+
+            dot.className = "status-dot";
+
+            if (online) {
+                dot.classList.add("online");
+                title.textContent = "Wi-Fi connected";
+                description.textContent = wifiIP
+                    ? `Robot is reachable on the local network at ${wifiIP}.`
+                    : "The robot reports an active network connection.";
+            } else if (
+                connectingSSID ||
+                connectionState === "connecting" ||
+                connectionState === "connecting_wifi"
+            ) {
+                dot.classList.add("connecting");
+                title.textContent = "Connecting to Wi-Fi";
+                description.textContent = "Waiting for the network connection to complete.";
+            } else if (status.mode === "ap") {
+                const failed = status.connection_state === "error";
+                title.textContent = failed ? "Last attempt failed" : "Setup mode";
+                description.textContent = failed
+                    ? `${status.error} Pick a network to try again.`
+                    : `You're on the robot's setup network (${status.ap_ssid}). ` +
+                      "Pick a Wi-Fi network for it to join, or save one to join later.";
+            } else {
+                title.textContent = "Not connected to Wi-Fi";
+                description.textContent =
+                    "Select a network below to connect the robot.";
+            }
+
+            /*
+             * If status confirms a new connection, refresh the list once
+             * so the connected network is marked and sorted to the top.
+             */
+            const newConnectedSSID = online ? wifiSSID : "";
+
+            if (
+                newConnectedSSID &&
+                newConnectedSSID !== previousConnectionState
+            ) {
+                previousConnectionState = newConnectedSSID;
+                lastSuccessfulSSID = newConnectedSSID;
+
+                if (!isScanning && !connectingSSID) {
+                    scanNetworks();
+                }
+                loadSaved();
+            } else if (!newConnectedSSID) {
+                previousConnectionState = null;
+            }
+
+            // Keep connected state consistent with the latest status response.
+            if (Array.isArray(networks)) {
+                let changed = false;
+
+                networks = networks.map(network => {
+                    const connected = Boolean(wifiSSID) &&
+                                      getSSID(network) === wifiSSID;
+                    if (connected !== isConnected(network)) changed = true;
+                    return { ...network, connected };
+                });
+
+                if (changed) renderNetworks();
+            }
+        }
+
+        async function refreshStatus() {
+            try {
+                const response = await fetch(API.status, {
+                    cache: "no-store"
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Status request failed (${response.status})`);
+                }
+
+                const status = await response.json();
+                updateStatus(status);
+            } catch (error) {
+                console.error("Status error:", error);
+                document.getElementById("statusTitle").textContent =
+                    "Status unavailable";
+                document.getElementById("statusDescription").textContent =
+                    "Could not retrieve the robot's current network status.";
+            }
+        }
+
+        const handover = document.getElementById("handover");
+        const scanNote = document.getElementById("scanNote");
+        const savedList = document.getElementById("savedList");
+        const addForm = document.getElementById("addForm");
+        const addSSID = document.getElementById("addSSID");
+        const addPassword = document.getElementById("addPassword");
+        const addHidden = document.getElementById("addHidden");
+        const addPrefer = document.getElementById("addPrefer");
+        const addSave = document.getElementById("addSave");
+        const addConnect = document.getElementById("addConnect");
+        const addMessage = document.getElementById("addMessage");
+
+        function updateScanNote(data) {
+            if (data && data.cached) {
+                const age = Number.isFinite(data.age) ? `${data.age} s ago` : "earlier";
+                scanNote.textContent =
+                    `Setup mode can't rescan. Showing networks seen ${age}.`;
+            } else {
+                scanNote.textContent = "";
+            }
+        }
+
+        function showHandover(ssid) {
+            const robot = (lastStatus && lastStatus.hostname) || "the robot";
+            const setup = (lastStatus && lastStatus.ap_ssid) || "the setup network";
+
+            document.getElementById("handoverTitle").textContent =
+                `Joining ${ssid}…`;
+            document.getElementById("handoverText").textContent =
+                `The robot is leaving ${setup}, so this page will disconnect. ` +
+                `Reconnect your phone to ${ssid} (or your usual Wi-Fi), then look for ` +
+                `${robot}.local or the robot in your hotspot's device list. ` +
+                `If ${setup} comes back within a minute, the attempt failed: ` +
+                "rejoin it to see why.";
+            handover.hidden = false;
+        }
+
+        function hideHandover() {
+            handover.hidden = true;
+        }
+
+        function setAddMessage(text, kind) {
+            addMessage.className = kind ? `network-message ${kind}` : "network-message";
+            addMessage.textContent = text;
+        }
+
+        async function loadSaved() {
+            try {
+                const response = await fetch(API.saved, { cache: "no-store" });
+                if (!response.ok) throw new Error(`Saved networks failed (${response.status})`);
+                savedNetworks = await response.json();
+                renderSaved();
+            } catch (error) {
+                console.error("Saved networks error:", error);
+                savedList.innerHTML = `
+                    <div class="empty-state">Couldn't load saved networks.</div>
+                `;
+            }
+        }
+
+        function renderSaved() {
+            if (savedNetworks.length === 0) {
+                savedList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">☆</div>
+                        No saved networks yet.<br>
+                        Add one below and the robot will join it automatically.
+                    </div>
+                `;
+                return;
+            }
+
+            savedList.innerHTML = savedNetworks.map(item => `
+                <article class="network-item" data-uuid="${escapeHTML(item.uuid)}">
+                    <div class="network-content">
+                        <div class="wifi-icon" aria-hidden="true">★</div>
+                        <div class="network-details">
+                            <div class="network-name-row">
+                                <span class="network-name">${escapeHTML(item.ssid)}</span>
+                                ${item.active
+                                    ? '<span class="connected-badge">IN USE</span>' : ""}
+                                ${item.priority > 0
+                                    ? '<span class="saved-badge">PREFERRED</span>' : ""}
+                            </div>
+                        </div>
+                        <button class="connect-button secondary forget-button"
+                                type="button">Forget</button>
+                    </div>
+                </article>
+            `).join("");
+
+            savedList.querySelectorAll(".network-item").forEach(card => {
+                const item = savedNetworks.find(n => n.uuid === card.dataset.uuid);
+                card.querySelector(".forget-button").addEventListener("click", async () => {
+                    if (!item || !confirm(`Forget ${item.ssid}?`)) return;
+                    try {
+                        const response = await fetch(
+                            `${API.saved}/${encodeURIComponent(item.uuid)}`,
+                            { method: "DELETE" }
+                        );
+                        if (!response.ok) throw new Error();
+                    } catch (error) {
+                        alert("Could not forget this network.");
+                    }
+                    await loadSaved();
+                    refreshStatus();
+                });
+            });
+        }
+
+        async function submitAdd(action) {
+            const ssid = addSSID.value.trim();
+            if (!ssid) {
+                setAddMessage("Enter the network name.", "error");
+                addSSID.focus();
+                return;
+            }
+
+            addSave.disabled = true;
+            addConnect.disabled = true;
+            setAddMessage(action === "connect" ? "Connecting…" : "Saving…", "");
+
+            try {
+                const response = await fetch(
+                    action === "connect" ? API.connect : API.saved,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            ssid: addSSID.value,
+                            password: addPassword.value,
+                            hidden: addHidden.checked,
+                            prefer: addPrefer.checked
+                        })
+                    }
+                );
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Could not save this network.");
+                }
+
+                if (action === "save") {
+                    addPassword.value = "";
+                    setAddMessage(
+                        `Saved ${ssid}. Turn it on when you're ready: the robot checks ` +
+                        "saved networks about once a minute while nobody is on its " +
+                        "setup network.",
+                        "success"
+                    );
+                    await loadSaved();
+                } else if (result.mode === "ap") {
+                    showHandover(ssid);
+                    setAddMessage("", "");
+                } else {
+                    connectionAttempt += 1;
+                    connectingSSID = ssid;
+                    await waitForConnection(ssid, connectionAttempt);
+
+                    const status = lastStatus || {};
+                    if (status.connection_state === "error") {
+                        setAddMessage(status.error, "error");
+                    } else if (status.wifi_connection === ssid) {
+                        setAddMessage(`Connected to ${ssid}.`, "success");
+                    } else {
+                        setAddMessage("No confirmed connection yet.", "error");
+                    }
+                    await loadSaved();
+                }
+            } catch (error) {
+                setAddMessage(error.message || "Something went wrong.", "error");
+            } finally {
+                addSave.disabled = false;
+                addConnect.disabled = false;
+            }
+        }
+
+        addForm.addEventListener("submit", event => {
+            event.preventDefault();
+            submitAdd("save");
+        });
+        addConnect.addEventListener("click", () => submitAdd("connect"));
+
+        document.getElementById("addToggle").addEventListener("click", event => {
+            const button = event.currentTarget;
+            const showing = addPassword.type === "text";
+            addPassword.type = showing ? "password" : "text";
+            button.textContent = showing ? "👁" : "🙈";
+            button.title = showing ? "Show password" : "Hide password";
+            button.setAttribute("aria-label", button.title);
+            addPassword.focus();
+        });
+
+        scanButton.addEventListener("click", scanNetworks);
+
+        // Initial page load.
+        scanNetworks();
+        refreshStatus();
+        loadSaved();
+
+        // Keep connection details updated without repeatedly scanning Wi-Fi.
+        setInterval(refreshStatus, 5000);
+    </script>
+</body>
+</html>
